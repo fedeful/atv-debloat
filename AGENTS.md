@@ -1,88 +1,90 @@
 # AGENTS.md
 
-Istruzioni per agenti AI che lavorano su questa repo.
+Instructions for AI agents working on this repo.
 
-## Cos'è
+## What it is
 
-Strumenti per comandare dispositivi Android TV **senza telecomando fisico** e per ripulirli con **profili per
-dispositivo**. Profilo di riferimento, verificato: TIMVISION BOX (Sagemcom DTIW3930, Android 12, firmware TIM con
-bootloader bloccato). Documentazione e messaggi sono in **italiano**: mantieni la stessa lingua.
+Tools to control Android TV devices **without a physical remote** and to clean them up with **per-device
+profiles**. Reference profile, verified: TIMVISION BOX (Sagemcom DTIW3930, Android 12, TIM firmware with a locked
+bootloader). Code, documentation and messages are in **English**: keep it that way.
 
-## Struttura
+## Layout
 
 ```
-bin/_lib.sh                 funzioni comuni (TV_IP / .tv.env, connessione ADB, attesa avvio)
-bin/tv.sh                   comando via ADB: tasti, app, link, testo, lettura/tocco dello schermo
-bin/debloat.sh              motore di pulizia: applica un profilo (--list --dry-run --verify --restore --level)
-profiles/*.conf             profili: riconoscimento, pacchetti da togliere (con livello), protetti, impostazioni
-docs/nuovo-profilo.md       come creare e verificare un profilo
-CONTRIBUTING.md             regole per contributi e PR (repo aperta a contributi)
-.github/pull_request_template.md   lista di controlli per le PR
-.github/workflows/check.yml        CI: sintassi, ShellCheck, --check dei profili, compilazione Python
-remote/remote.py            telecomando di rete senza ADB (protocollo attuale e --v1), lanciato con uv
-.claude/skills/tv-shell     skill: uso degli script shell
-.claude/skills/tv-remote    skill: uso del telecomando di rete
+bin/_lib.sh                 shared helpers (TV_IP / .tv.env, ADB connection, wait for boot)
+bin/tv.sh                   ADB control: keys, apps, links, text, reading/tapping the screen
+bin/debloat.sh              cleanup engine: applies a profile (--list --dry-run --verify --restore --level)
+profiles/*.conf             profiles: detection, packages to remove (with level), protected, settings
+docs/new-profile.md         how to create and verify a profile
+docs/timvision-box.md       TIMVISION BOX notes: Google Home install, privacy, limits
+CONTRIBUTING.md             rules for contributions and PRs (repo open to contributions)
+.github/pull_request_template.md   PR checklist
+.github/workflows/check.yml        CI: syntax, ShellCheck, profile --check, Python compile
+remote/remote.py            network remote without ADB (current protocol and --v1), run with uv
+.claude/skills/tv-shell     skill: using the shell scripts
+.claude/skills/tv-remote    skill: using the network remote
 ```
 
-## Comandi
+## Commands
 
 ```bash
-bin/tv.sh status                       # primo controllo: il box risponde via ADB?
-bin/debloat.sh --list                  # profilo riconosciuto e stato dei pacchetti
-bin/debloat.sh --dry-run               # cosa farebbe la pulizia
-uv run remote/remote.py status         # telecomando di rete
-bash -n bin/*.sh                       # controllo sintassi
-bin/debloat.sh --check                 # controllo dei profili, senza dispositivo (gira anche in CI)
+bin/tv.sh status                       # first check: does the box answer over ADB?
+bin/debloat.sh --list                  # detected profile and package state
+bin/debloat.sh --dry-run               # what the cleanup would do
+uv run remote/remote.py status         # network remote
+bash -n bin/*.sh                       # syntax check
+bin/debloat.sh --check                 # profile check, no device needed (also runs in CI)
 uv run python -m py_compile remote/remote.py
 ```
 
-Configurazione locale: `.tv.env` con `TV_IP=<ip>` (escluso da git). Certificati di abbinamento:
+Local configuration: `.tv.env` with `TV_IP=<ip>` (ignored by git). Pairing certificates:
 `~/.config/androidtv-remote/`.
 
-## Convenzioni
+## Conventions
 
-- **Shell prima di tutto.** Tutto cio' che si puo' fare con `adb` va negli script in `bin/` (bash compatibile con la
-  **3.2 di macOS**: niente `${var^^}`, array associativi, `mapfile`). Python solo dove serve davvero (protocollo
-  telecomando con TLS e protobuf).
-- **Niente venv ne' requirements.** Le dipendenze Python sono dichiarate nello script (blocco `# /// script`,
-  PEP 723) e si lancia con `uv run`. Una sola dipendenza: `androidtvremote2`.
-- Niente IP, MAC, email o altri dati personali nel codice o nella documentazione: l'indirizzo arriva da `TV_IP`.
-- Ogni modifica che tocca il box va **provata sul box** e, se riguarda app o impostazioni, verificata **dopo un
-  riavvio**.
+- **Shell first.** Anything that can be done with `adb` goes in the `bin/` scripts (bash compatible with **macOS
+  3.2**: no `${var^^}`, associative arrays, `mapfile`). Python only where truly needed (remote protocol with TLS and
+  protobuf).
+- **No venv or requirements.** Python dependencies are declared in the script (`# /// script` block, PEP 723) and
+  it is run with `uv run`. A single dependency: `androidtvremote2`.
+- No IPs, MACs, emails or other personal data in code or docs: the address comes from `TV_IP`.
+- Every change that touches the box must be **tested on the box** and, if it concerns apps or settings, verified
+  **after a reboot**.
 
-## Regole di sicurezza (non negoziabili)
+## Safety rules (non-negotiable)
 
-1. App di sistema: **solo** `pm uninstall --user 0` (reversibile con `cmd package install-existing`).
-   **Mai** `pm disable-user`: il firmware TIM le riattiva a ogni avvio.
-2. **L'ordine conta**: gli installatori dell'operatore vanno tolti per primi (sul TIMVISION BOX
-   `com.sagemcom.ota.apkinstaller`), altrimenti reinstallano il resto. Il motore toglie le voci del profilo
-   specifico prima di quelle del profilo incluso.
-3. I componenti hardware vanno in `PROTECT` nel profilo (es. gli altri `com.sagemcom.*`, `com.broadcom.*`).
-   Mai togliere `PROTECT` per far passare una voce.
-4. **Mai** reset di fabbrica, `wipe`, `flash`, `fastboot`, sblocco del bootloader o exploit senza una richiesta
-   esplicita dell'utente. Un reset riporta la configurazione iniziale TIM, che pretende un telecomando fisico.
-5. **Mai** pubblicare o committare: certificati (`*.pem`), `.tv.env`, file APK/APKM (copyright di terzi).
-6. APK installati a mano: verificare la firma con `apksigner verify --verbose --print-certs` prima di installarli.
-   Per le app Google: "Verified for SourceStamp: true" con firmatario del timbro = Google Play
-   (`3257d599…bd6d`, vedi README).
-7. Per azioni che l'utente non puo' annullare facilmente (riavvii durante l'uso, installazioni, rimozioni) chiedi
-   conferma, a meno che l'utente non l'abbia gia' chiesto esplicitamente.
+1. System apps: **only** `pm uninstall --user 0` (reversible with `cmd package install-existing`).
+   **Never** `pm disable-user`: the TIM firmware re-enables them at every boot.
+2. **Order matters**: operator installers must be removed first (on the TIMVISION BOX
+   `com.sagemcom.ota.apkinstaller`), otherwise they reinstall the rest. The engine removes the specific profile's
+   entries before those of the included profile.
+3. Hardware components go in the profile's `PROTECT` (e.g. the other `com.sagemcom.*`, `com.broadcom.*`).
+   Never remove a `PROTECT` entry to let an item through.
+4. **Never** factory reset, `wipe`, `flash`, `fastboot`, bootloader unlock or exploits without an explicit user
+   request. A reset brings back TIM's initial setup, which requires a physical remote.
+5. **Never** publish or commit: certificates (`*.pem`), `.tv.env`, APK/APKM files (third-party copyright), images.
+6. Manually installed APKs: verify the signature with `apksigner verify --verbose --print-certs` before installing.
+   For Google apps: "Verified for SourceStamp: true" with stamp signer = Google Play
+   (`3257d599…bd6d`, see docs/timvision-box.md).
+7. For actions the user can't easily undo (reboots while in use, installs, removals) ask for confirmation, unless
+   the user already asked for them explicitly.
 
-## Profili
+## Profiles
 
-- Un profilo nuovo nasce con `PROFILE_STATUS="da verificare"` e diventa `verificato` solo dopo `--verify`
-  (riavvio, niente ricompare) e `--restore` provati su un dispositivo vero. Procedura: `docs/nuovo-profilo.md`.
-- Elenchi scritti da noi: **non copiare** elenchi da altri progetti con licenze diverse (es. UAD-ng, GPL-3.0).
-- I file `.conf` vengono eseguiti da bash: devono contenere **solo assegnazioni di variabili**. `check_profile` in
-  `bin/debloat.sh` lo verifica prima di caricarli (variabili ammesse, niente espansioni): non indebolirlo. Rivedi ogni profilo
-  proposto da altri prima di accettarlo: un comando nascosto lì dentro verrebbe eseguito sul computer di chi lo usa.
+- A new profile starts with `PROFILE_STATUS="unverified"` and becomes `verified` only after `--verify` (reboot,
+  nothing comes back) and `--restore` have been tested on a real device. Procedure: `docs/new-profile.md`.
+- Levels: `safe`, `recommended` (default), `advanced`.
+- Lists written by us: **don't copy** lists from other projects with different licenses (e.g. UAD-ng, GPL-3.0).
+- `.conf` files are executed by bash: they must contain **only variable assignments**. `check_profile` in
+  `bin/debloat.sh` checks this before loading them (allowed variables, no expansions): don't weaken it. Review
+  every profile proposed by others before accepting it: a command hidden in there would run on the user's computer.
 
-## Cose gia' verificate (non rifarle da capo)
+## Already verified (don't redo from scratch)
 
-- Il bootloader e' bloccato (`ro.boot.flash.locked=1`, avvio verificato `green`): niente firmware alternativi.
-  Per questo modello non esistono firmware Android TV "puliti".
-- La Google TV vera non si puo' installare; la **Home Android TV** di Google (`com.google.android.tvlauncher`,
-  variante "Android 10+") si', con `-i com.android.vending` perche' il Play Store la aggiorni.
-- Il carosello in cima alla Home Google arriva dai server Google: non si disattiva senza root.
-- Il servizio telecomando del box appena resettato usa il protocollo vecchio (v1, JSON); si aggiorna da solo al v2.
-- Samsung (Tizen) e LG (webOS) non sono Android: fuori dallo scopo di questa repo.
+- The bootloader is locked (`ro.boot.flash.locked=1`, verified boot `green`): no alternative firmware.
+  No "clean" Android TV firmware exists for this model.
+- Real Google TV can't be installed; Google's **Android TV Home** (`com.google.android.tvlauncher`, "Android 10+"
+  variant) can, with `-i com.android.vending` so that the Play Store updates it.
+- The carousel at the top of the Google Home comes from Google's servers: it can't be turned off without root.
+- The remote service of a freshly reset box uses the old protocol (v1, JSON); it updates itself to v2.
+- Samsung (Tizen) and LG (webOS) are not Android: out of scope for this repo.

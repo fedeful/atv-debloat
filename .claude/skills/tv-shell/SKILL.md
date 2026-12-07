@@ -1,74 +1,75 @@
 ---
 name: tv-shell
-description: Gestire un dispositivo Android TV via ADB con gli script shell della repo (bin/tv.sh, bin/debloat.sh, profiles/). Usala per premere tasti, aprire app o link, leggere e toccare lo schermo senza vederlo, elencare app, riavviare, e per ripulire o ripristinare un dispositivo con un profilo (es. TIMVISION BOX) o crearne uno nuovo. Richiede il debug ADB attivo sul box; se ADB non e' disponibile usa la skill tv-remote.
+description: Manage an Android TV device over ADB with the repo's shell scripts (bin/tv.sh, bin/debloat.sh, profiles/). Use it to press keys, open apps or links, read and tap the screen without seeing it, list apps, reboot, and to clean up or restore a device with a profile (e.g. TIMVISION BOX) or create a new one. Requires ADB debugging on the box; if ADB is not available use the tv-remote skill.
 ---
 
-# Gestione del box via ADB (shell)
+# Managing the box over ADB (shell)
 
-Tutti i comandi si lanciano dalla radice della repo. L'indirizzo del box viene da `TV_IP` o dal file `.tv.env`
-(`TV_IP=...`, escluso da git). Se manca, chiedilo all'utente o cercalo con `dns-sd -B _androidtvremote2._tcp local.`.
+Run every command from the repo root. The box address comes from `TV_IP` or the `.tv.env` file
+(`TV_IP=...`, ignored by git). If it is missing, ask the user or find it with `dns-sd -B _androidtvremote2._tcp local.`.
 
-## Prima di tutto
+## First of all
 
 ```bash
 bin/tv.sh status
 ```
 
-- `box ... non raggiungibile` → ADB spento: l'utente deve attivare *Opzioni sviluppatore → Debug USB* (vedi README),
-  oppure passa alla skill **tv-remote**.
-- `chiede l'autorizzazione` → l'utente deve accettare "Consenti sempre da questo computer" sul TV.
+- `box ... not reachable` → ADB is off: the user must enable *Developer options → USB debugging* (see README),
+  or switch to the **tv-remote** skill.
+- `asking for authorization` → the user must accept "Always allow from this computer" on the TV.
 
-## Muoversi nell'interfaccia senza vedere lo schermo
+## Moving through the UI without seeing the screen
 
-Lavora a piccoli passi e **verifica ogni passo leggendo lo schermo**:
+Work in small steps and **check every step by reading the screen**:
 
 ```bash
-bin/tv.sh screen              # testi visibili
-bin/tv.sh toggles             # interruttori: "ON " / "off" + etichetta
-bin/tv.sh tap "Testo esatto"  # tocca un elemento visibile
-bin/tv.sh find "Testo"        # scorre in giu' fino a trovarlo, poi tocca
+bin/tv.sh screen              # visible text
+bin/tv.sh toggles             # switches: "ON " / "off" + label
+bin/tv.sh tap "Exact text"    # taps a visible element
+bin/tv.sh find "Text"         # scrolls down until found, then taps
 bin/tv.sh key HOME | BACK | OK | UP | DOWN | LEFT | RIGHT | ...
-bin/tv.sh open <pacchetto>    # es. com.google.android.youtube.tv
+bin/tv.sh open <package>      # e.g. com.google.android.youtube.tv
 bin/tv.sh url <link>
-bin/tv.sh type "testo"
-bin/tv.sh apps                # app installate dall'utente
-bin/tv.sh reboot              # riavvia e aspetta la fine dell'avvio
+bin/tv.sh type "text"
+bin/tv.sh apps                # user-installed apps
+bin/tv.sh reboot              # reboots and waits for boot to complete
 ```
 
-I testi dei menu sono in **italiano** (es. "Preferenze del dispositivo", "Utilizzo e diagnostica").
-Per aprire direttamente una schermata: `bin/tv.sh activity <componente|azione>`, per esempio
+Menu labels follow the TV's language (the TIMVISION BOX is in **Italian**, e.g. "Preferenze del dispositivo",
+"Utilizzo e diagnostica"): always read them with `screen` before tapping.
+To open a screen directly: `bin/tv.sh activity <component|action>`, for example
 `com.android.tv.settings/.MainSettings`, `com.google.android.tvlauncher/.settings.HomeScreenSettingsActivity`
-o l'azione `com.google.android.gms.settings.ADS_PRIVACY`. Le procedure di privacy sono nel README ("Privacy").
+or the action `com.google.android.gms.settings.ADS_PRIVACY`. Privacy procedures are in `docs/timvision-box.md`.
 
-## Pulizia con i profili
+## Cleanup with profiles
 
 ```bash
-bin/debloat.sh --list              # SEMPRE prima: profilo riconosciuto e stato dei pacchetti
-bin/debloat.sh --dry-run           # cosa farebbe
-bin/debloat.sh                     # applica (livello di default: consigliato)
-bin/debloat.sh --verify            # riavvia e controlla che niente ricompaia: fallo dopo ogni applicazione
-bin/debloat.sh --restore           # rimette tutto com'era
+bin/debloat.sh --list              # ALWAYS first: detected profile and package state
+bin/debloat.sh --dry-run           # what it would do
+bin/debloat.sh                     # apply (default level: recommended)
+bin/debloat.sh --verify            # reboot and check nothing comes back: do it after every apply
+bin/debloat.sh --restore           # put everything back
 ```
 
-Opzioni: `--profile <nome>` (default `auto`), `--level sicuro|consigliato|avanzato`. Sul TIMVISION BOX l'utente
-ha scelto `--level avanzato` (aggiornamenti firmware TIM bloccati).
+Options: `--profile <name>` (default `auto`), `--level safe|recommended|advanced`. On the TIMVISION BOX the user
+chose `--level advanced` (TIM firmware updates blocked).
 
-Dispositivo senza profilo: il motore usa `android-tv-generic` (solo voci prudenti). Per crearne uno specifico segui
-`docs/nuovo-profilo.md`: raccogli i pacchetti, scrivi il profilo come "da verificare", prova `--dry-run`, applica,
-`--verify`, `--restore`, e solo allora segnalo "verificato".
+Device without a profile: the engine uses `android-tv-generic` (conservative entries only). To create a specific one
+follow `docs/new-profile.md`: gather the packages, write the profile as "unverified", run `--dry-run`, apply,
+`--verify`, `--restore`, and only then mark it "verified".
 
-## Regole (importanti)
+## Rules (important)
 
-- Per togliere app di sistema usa **solo** `pm uninstall --user 0`. **Mai** `pm disable-user`: il firmware TIM
-  riattiva le app disattivate a ogni avvio.
-- **`com.sagemcom.ota.apkinstaller` va tolto per primo**: se resta attivo reinstalla le app TIM e promozionali.
-- **Non toccare** i pacchetti in `PROTECT` (sul TIMVISION BOX: gli altri `com.sagemcom.*`, `com.broadcom.*`):
-  fanno funzionare l'hardware.
-- **Mai** reset di fabbrica, `wipe`, `flash`, `reboot bootloader` o modifiche alla partizione di sistema senza una
-  richiesta esplicita dell'utente: il bootloader e' bloccato e un reset riporta la configurazione iniziale TIM, che
-  pretende un telecomando fisico.
-- Aggiungendo un pacchetto, mettilo nel profilo giusto (`profiles/*.conf`) con livello e descrizione in italiano,
-  poi `--verify`. Le voci valide per tutti vanno in `android-tv-generic.conf`, solo se davvero innocue ovunque.
-- Samsung (Tizen) e LG (webOS) non sono Android: questi strumenti non funzionano.
-- Gli APK installati a mano (es. la Home Google) vanno verificati con `apksigner verify --verbose --print-certs`
-  prima dell'installazione (vedi README).
+- To remove system apps use **only** `pm uninstall --user 0`. **Never** `pm disable-user`: the TIM firmware
+  re-enables disabled apps at every boot.
+- **`com.sagemcom.ota.apkinstaller` must be removed first**: if it stays, it reinstalls the TIM and promo apps.
+- **Don't touch** the packages in `PROTECT` (on the TIMVISION BOX: the other `com.sagemcom.*`, `com.broadcom.*`):
+  they drive the hardware.
+- **Never** factory reset, `wipe`, `flash`, `reboot bootloader` or modify the system partition without an explicit
+  user request: the bootloader is locked and a reset brings back TIM's initial setup, which requires a physical
+  remote.
+- When adding a package, put it in the right profile (`profiles/*.conf`) with level and description in English,
+  then `--verify`. Entries valid for everyone go in `android-tv-generic.conf`, only if truly harmless everywhere.
+- Samsung (Tizen) and LG (webOS) are not Android: these tools don't work.
+- Manually installed APKs (e.g. the Google Home) must be verified with `apksigner verify --verbose --print-certs`
+  before installing (see `docs/timvision-box.md`).

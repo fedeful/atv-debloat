@@ -1,13 +1,13 @@
-# configurazione locale (indirizzo del box)
+# local configuration (box address)
 .tv.env
-# certificati di abbinamento: chi li ha puo' comandare il TV (di norma stanno in ~/.config/androidtv-remote)
+# pairing certificates: whoever has them can control the TV (normally in ~/.config/androidtv-remote)
 *.pem
-# file di app scaricati: protetti da copyright, non vanno pubblicati
+# downloaded app files: copyrighted, must not be published
 *.apk
 *.apkm
 __pycache__/
 .venv/
-# foto e immagini (tv.sh shot, foto del TV): possono mostrare account e contenuti personali
+# photos and images (tv.sh shot, photos of the TV): they can show accounts and personal content
 *.png
 *.jpg
 *.jpeg

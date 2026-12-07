@@ -1,9 +1,9 @@
 @AGENTS.md
 
-## Note per Claude Code
+## Notes for Claude Code
 
-- Skill del progetto: **tv-shell** (ADB e script in `bin/`) e **tv-remote** (telecomando di rete, `uv run`).
-  Con ADB attivo preferisci tv-shell: puo' leggere lo schermo, il telecomando di rete no.
-- Non vedi lo schermo del TV: prima di ogni passo nei menu leggi lo schermo con `bin/tv.sh screen` / `toggles`;
-  senza ADB chiedi all'utente cosa compare, una domanda alla volta.
-- I codici di abbinamento compaiono solo sul TV: chiedili all'utente e passali a `pair` via stdin.
+- Project skills: **tv-shell** (ADB and the `bin/` scripts) and **tv-remote** (network remote, `uv run`).
+  With ADB on, prefer tv-shell: it can read the screen, the network remote can't.
+- You can't see the TV screen: before every step in the menus read the screen with `bin/tv.sh screen` / `toggles`;
+  without ADB ask the user what is shown, one question at a time.
+- Pairing codes appear only on the TV: ask the user for them and pass them to `pair` via stdin.

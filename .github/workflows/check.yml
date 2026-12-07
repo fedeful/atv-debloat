@@ -1,5 +1,5 @@
-# Controlli automatici su ogni push e pull request (non serve nessun dispositivo).
-name: controlli
+# Automatic checks on every push and pull request (no device needed).
+name: checks
 
 on:
   push:
@@ -14,16 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Sintassi degli script shell
+      - name: Shell script syntax
         run: bash -n bin/*.sh
 
-      - name: ShellCheck (errori)
+      - name: ShellCheck (errors)
         run: shellcheck -x -S error bin/*.sh
 
-      - name: Profili (solo variabili previste, voci e livelli validi)
+      - name: Profiles (expected variables only, valid entries and levels)
         run: bin/debloat.sh --check
 
       - uses: astral-sh/setup-uv@v6
 
-      - name: Sintassi del telecomando di rete
+      - name: Network remote syntax
         run: uv run --no-project python -m py_compile remote/remote.py

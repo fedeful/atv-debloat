@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Comanda il box Android TV via ADB: tasti, app, testo, e lettura/tocco dello schermo senza vederlo.
-# Richiede solo adb. Configurazione: TV_IP o .tv.env (vedi README).
+# Controls an Android TV box over ADB: keys, apps, text, and reading/tapping the screen without seeing it.
+# Needs only adb. Configuration: TV_IP or .tv.env (see README).
 #
-#   tv.sh status                 modello, Android, app in primo piano
-#   tv.sh key HOME DOWN OK ...   tasti (HOME BACK OK UP DOWN LEFT RIGHT POWER SLEEP WAKEUP VOL_UP VOL_DOWN MUTE
-#                                SETTINGS PLAY PAUSE) oppure qualunque KEYCODE_xxx / numero
-#   tv.sh open <pacchetto>       apre un'app (es. com.google.android.youtube.tv)
-#   tv.sh url <link>             apre un link (es. https://www.youtube.com)
-#   tv.sh activity <comp|azione> apre una schermata: pacchetto/.Activity oppure un'azione Android
-#   tv.sh type "testo"           scrive testo nel campo selezionato
-#   tv.sh screen                 elenca i testi visibili sullo schermo
-#   tv.sh toggles                elenca interruttori/caselle e il loro stato
-#   tv.sh tap "Testo"            tocca l'elemento con quel testo
-#   tv.sh find "Testo"           scorre in giu' finche' trova il testo, poi lo tocca
-#   tv.sh shot [file.png]        foto dello schermo (le app protette da anti-copia escono nere)
-#   tv.sh apps                   elenca le app installate dall'utente
-#   tv.sh reboot                 riavvia e attende la fine dell'avvio
+#   tv.sh status                 model, Android version, foreground app
+#   tv.sh key HOME DOWN OK ...   keys (HOME BACK OK UP DOWN LEFT RIGHT POWER SLEEP WAKEUP VOL_UP VOL_DOWN MUTE
+#                                SETTINGS PLAY PAUSE) or any KEYCODE_xxx / number
+#   tv.sh open <package>         opens an app (e.g. com.google.android.youtube.tv)
+#   tv.sh url <link>             opens a link (e.g. https://www.youtube.com)
+#   tv.sh activity <comp|action> opens a screen: package/.Activity or an Android action
+#   tv.sh type "text"            types text into the focused field
+#   tv.sh screen                 lists the text visible on screen
+#   tv.sh toggles                lists switches/checkboxes and their state
+#   tv.sh tap "Text"             taps the element with that text
+#   tv.sh find "Text"            scrolls down until the text appears, then taps it
+#   tv.sh shot [file.png]        screenshot (copy-protected apps come out black)
+#   tv.sh apps                   lists user-installed apps
+#   tv.sh reboot                 reboots and waits for boot to complete
 set -euo pipefail
 . "$(dirname "$0")/_lib.sh"
 
 keycode() {
   local k
-  k="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"  # compatibile con bash 3.2 di macOS
+  k="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"  # compatible with macOS bash 3.2
   case "$k" in
     OK|ENTER|CENTER) echo KEYCODE_DPAD_CENTER ;;
     UP|DOWN|LEFT|RIGHT) echo "KEYCODE_DPAD_$k" ;;
@@ -34,7 +34,7 @@ keycode() {
   esac
 }
 
-# Una riga per nodo dell'interfaccia (dump di uiautomator).
+# One line per UI node (uiautomator dump).
 ui_nodes() {
   ash uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
   ash cat /sdcard/ui.xml | tr '>' '\n' | grep '<node' || true
@@ -42,7 +42,7 @@ ui_nodes() {
 
 unescape() { sed -e 's/&amp;/\&/g' -e "s/&apos;/'/g" -e 's/&quot;/"/g' -e 's/&lt;/</g' -e 's/&gt;/>/g'; }
 
-# Tocca il primo nodo il cui text o content-desc e' esattamente $1. Ritorna 1 se non trovato.
+# Taps the first node whose text or content-desc is exactly $1. Returns 1 if not found.
 tap_label() {
   local line nums
   line="$(ui_nodes | unescape | grep -F -e "text=\"$1\"" -e "content-desc=\"$1\"" | head -1)"
@@ -58,30 +58,30 @@ adb_connect
 
 case "$cmd" in
   status)
-    echo "box:     $(ash getprop ro.product.model) - Android $(ash getprop ro.build.version.release)"
-    echo "patch:   $(ash getprop ro.build.version.security_patch)"
-    echo "schermo: $(ash dumpsys activity activities | grep -m1 mResumedActivity | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+' | head -1)"
+    echo "box:    $(ash getprop ro.product.model) - Android $(ash getprop ro.build.version.release)"
+    echo "patch:  $(ash getprop ro.build.version.security_patch)"
+    echo "screen: $(ash dumpsys activity activities | grep -m1 mResumedActivity | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.$]+' | head -1)"
     ;;
   key)
-    [ $# -gt 0 ] || die "indica almeno un tasto"
+    [ $# -gt 0 ] || die "give at least one key"
     for k in "$@"; do ash input keyevent "$(keycode "$k")"; sleep 0.3; done
     ;;
   open)
-    ash monkey -p "${1:?pacchetto}" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1
+    ash monkey -p "${1:?package}" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1
     ;;
   url)
-    # apici: la shell del box spezzerebbe i link che contengono ; & ?
+    # single quotes: the box shell would split links containing ; & ?
     ash am start -a android.intent.action.VIEW -d "'${1:?link}'" >/dev/null
     ;;
   activity)
-    case "${1:?componente o azione}" in
+    case "${1:?component or action}" in
       */*) ash am start -n "$1" >/dev/null ;;
       *)   ash am start -a "$1" >/dev/null ;;
     esac
     sleep 2
     ;;
   type)
-    ash input text "$(printf '%s' "${1:?testo}" | sed 's/ /%s/g')"
+    ash input text "$(printf '%s' "${1:?text}" | sed 's/ /%s/g')"
     ;;
   screen)
     ui_nodes | grep -oE ' (text|content-desc)="[^"]+"' | sed -E 's/^ (text|content-desc)="//; s/"$//' | unescape
@@ -92,26 +92,26 @@ case "$cmd" in
       / checkable="true"/ { state = ($0 ~ / checked="true"/) ? "ON " : "off"; print state "  " last }'
     ;;
   tap)
-    tap_label "${1:?testo}" || die "non trovato sullo schermo: $1"
+    tap_label "${1:?text}" || die "not found on screen: $1"
     ;;
   find)
     for _ in $(seq 1 15); do
-      tap_label "${1:?testo}" && exit 0
+      tap_label "${1:?text}" && exit 0
       ash input keyevent KEYCODE_DPAD_DOWN; sleep 0.4
     done
-    die "non trovato: $1"
+    die "not found: $1"
     ;;
   shot)
-    out="${1:-schermo-$(date +%Y%m%d-%H%M%S).png}"
+    out="${1:-screen-$(date +%Y%m%d-%H%M%S).png}"
     a exec-out screencap -p >"$out" && echo "$out"
     ;;
   apps)
     ash pm list packages -3 | sed 's/^package://' | sort
     ;;
   reboot)
-    a reboot; wait_boot; echo "riavviato"
+    a reboot; wait_boot; echo "rebooted"
     ;;
   *)
-    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 1
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 1
     ;;
 esac

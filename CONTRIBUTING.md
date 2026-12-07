@@ -1,47 +1,47 @@
-# Contribuire
+# Contributing
 
-Il progetto e' **aperto a modifiche e pull request**: nuovi profili per altri dispositivi, correzioni, miglioramenti
-agli script e alla documentazione. Documentazione e messaggi sono in italiano; per le issue va bene anche l'inglese.
+The project is **open to changes and pull requests**: new profiles for other devices, fixes, improvements to the
+scripts and documentation.
 
-## Cosa e' utile
+## What helps
 
-- **Profili per nuovi dispositivi** (box degli operatori, TV Android di Sony, Philips, TCL, Hisense, Xiaomi...):
-  e' il contributo piu' prezioso. Procedura completa in [docs/nuovo-profilo.md](docs/nuovo-profilo.md).
-- **Correzioni a profili esistenti**: un pacchetto che ricompare, una voce che rompe qualcosa, un aggiornamento del
-  firmware che cambia i nomi dei pacchetti.
-- **Script e documentazione**: bug, compatibilita' Linux, chiarimenti.
+- **Profiles for new devices** (operator boxes, Android TVs by Sony, Philips, TCL, Hisense, Xiaomi...): the most
+  valuable contribution. Full procedure in [docs/new-profile.md](docs/new-profile.md).
+- **Fixes to existing profiles**: a package that comes back, an entry that breaks something, a firmware update that
+  changes package names.
+- **Scripts and documentation**: bugs, Linux compatibility, clarifications.
 
-Per modifiche grandi (nuovi comandi, cambi di struttura) apri prima una issue per parlarne.
+For big changes (new commands, structural changes) open an issue first to discuss it.
 
-## Regole per i profili
+## Profile rules
 
-1. **Provato su un dispositivo vero.** Un profilo `verificato` richiede `--dry-run`, applicazione, `--verify`
-   (riavvio, niente ricompare) e `--restore`. Se non hai potuto provarlo tutto, usa `PROFILE_STATUS="da verificare"`.
-2. **Elenchi scritti da te.** Non copiare elenchi da altri progetti con licenze diverse (es. UAD-ng e' GPL-3.0,
-   incompatibile con la licenza MIT di questa repo).
-3. **Solo assegnazioni di variabili.** I file `.conf` vengono eseguiti da bash: nessun comando, sostituzione
-   (`$(...)`, backtick) o `source`. Il motore li controlla e rifiuta i profili non conformi, ma la revisione a mano
-   resta obbligatoria.
-4. **Hardware in `PROTECT`.** I pacchetti che fanno funzionare il dispositivo (driver, telecomando, video, audio,
-   Wi-Fi) vanno protetti.
-5. **Livelli onesti.** `sicuro` solo se non ha effetti visibili; aggiornamenti di sistema, Home originale e servizi
-   di sicurezza sono almeno `avanzato`.
-6. **Niente dati personali o file di terzi**: numeri di serie, MAC, IP, email, file APK/firmware.
+1. **Tested on a real device.** A `verified` profile requires `--dry-run`, apply, `--verify` (reboot, nothing comes
+   back) and `--restore`. If you could not test everything, use `PROFILE_STATUS="unverified"`.
+2. **Lists written by you.** Don't copy lists from projects with different licenses (e.g. UAD-ng is GPL-3.0,
+   incompatible with this repo's MIT license).
+3. **Variable assignments only.** `.conf` files are executed by bash: no commands, substitutions (`$(...)`,
+   backticks) or `source`. The engine checks them and rejects non-conforming profiles, but manual review is still
+   required.
+4. **Hardware in `PROTECT`.** Packages that make the device work (drivers, remote, video, audio, Wi-Fi) must be
+   protected.
+5. **Honest levels.** `safe` only if it has no visible effect; system updates, the original Home and security
+   services are at least `advanced`.
+6. **No personal data or third-party files**: serial numbers, MAC, IP, email, APK/firmware files.
 
-## Regole per il codice
+## Code rules
 
-- **Shell prima di tutto**: tutto cio' che si fa con `adb` va negli script `bin/`, compatibili con la bash 3.2 di
-  macOS (niente `${var^^}`, `mapfile`, array associativi).
-- **Python solo se indispensabile**, con le dipendenze dichiarate nello script (PEP 723) e lanciato con `uv run`.
-- Niente app di terzi da installare sul dispositivo.
-- Prima della PR: `bash -n bin/*.sh`, `bin/debloat.sh --check` e `uv run python -m py_compile remote/remote.py`
-  (gli stessi controlli girano in automatico su GitHub); se hai un dispositivo, prova i comandi toccati.
+- **Shell first**: anything done with `adb` belongs in the `bin/` scripts, compatible with macOS bash 3.2 (no
+  `${var^^}`, `mapfile`, associative arrays).
+- **Python only when essential**, with dependencies declared in the script (PEP 723) and run with `uv run`.
+- No third-party apps to install on the device.
+- Before the PR: `bash -n bin/*.sh`, `bin/debloat.sh --check` and `uv run python -m py_compile remote/remote.py`
+  (the same checks run automatically on GitHub); if you have a device, test the commands you touched.
 
-## Sicurezza
+## Security
 
-Se trovi un problema di sicurezza (per esempio un modo di far eseguire comandi tramite un profilo), **non aprire una
-issue pubblica**: usa la segnalazione privata di GitHub (*Security → Report a vulnerability*).
+If you find a security problem (for example a way to run commands through a profile), **don't open a public
+issue**: use GitHub's private reporting (*Security → Report a vulnerability*).
 
-## Licenza
+## License
 
-Inviando un contributo accetti che venga distribuito con la licenza MIT del progetto.
+By submitting a contribution you agree that it is distributed under the project's MIT license.

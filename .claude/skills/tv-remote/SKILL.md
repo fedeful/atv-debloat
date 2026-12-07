@@ -1,12 +1,13 @@
 ---
 name: tv-remote
-description: Telecomando di rete per Android TV (remote/remote.py, lanciato con uv) che funziona anche senza ADB. Usala per abbinare il Mac al box, accendere/spegnere, premere tasti, aprire link, sapere se il box e' acceso e quale app e' aperta, soprattutto quando il debug ADB non e' attivo (es. dopo un reset di fabbrica). Con ADB attivo preferisci la skill tv-shell, che puo' anche leggere lo schermo.
+description: Network remote for Android TV (remote/remote.py, run with uv) that works even without ADB. Use it to pair the Mac with the box, turn it on/off, press keys, open links, find out whether the box is on and which app is open, especially when ADB debugging is not on (e.g. after a factory reset). With ADB on, prefer the tv-shell skill, which can also read the screen.
 ---
 
-# Telecomando di rete (senza ADB)
+# Network remote (no ADB)
 
-Usa il servizio telecomando di Android TV (porte 6466/6467), lo stesso dell'app Google TV sul telefono.
-Si lancia con `uv`, che installa da solo la dipendenza dichiarata nello script: **non creare venv o requirements**.
+Uses the Android TV remote service (ports 6466/6467), the same one as the Google TV phone app.
+Run it with `uv`, which installs the dependency declared in the script by itself: **don't create a venv or
+requirements**.
 
 ```bash
 uv run remote/remote.py status
@@ -14,36 +15,36 @@ uv run remote/remote.py key HOME DOWN OK      # HOME BACK OK UP DOWN LEFT RIGHT 
 uv run remote/remote.py url https://www.youtube.com
 ```
 
-Indirizzo: `TV_IP` o file `.tv.env`. Box in rete: `dns-sd -B _androidtvremote2._tcp local.` (protocollo attuale)
-e `dns-sd -B _androidtvremote._tcp local.` (protocollo vecchio).
+Address: `TV_IP` or the `.tv.env` file. Boxes on the network: `dns-sd -B _androidtvremote2._tcp local.` (current
+protocol) and `dns-sd -B _androidtvremote._tcp local.` (old protocol).
 
-## Abbinamento (serve una volta, o dopo un reset del box)
+## Pairing (once, or after a box reset)
 
-L'abbinamento chiede un codice che compare **sullo schermo del TV**: l'utente deve leggerlo e dirtelo.
-`pair` legge il codice da tastiera, quindi in una sessione non interattiva passalo così:
+Pairing asks for a code that appears **on the TV screen**: the user has to read it and tell you.
+`pair` reads the code from stdin, so in a non-interactive session pass it like this:
 
 ```bash
-echo "<CODICE>" | uv run remote/remote.py pair         # codice di 6 caratteri
-echo "<CODICE>" | uv run remote/remote.py pair --v1    # protocollo vecchio: codice di 4 caratteri
+echo "<CODE>" | uv run remote/remote.py pair         # 6-character code
+echo "<CODE>" | uv run remote/remote.py pair --v1    # old protocol: 4-character code
 ```
 
-Il codice va chiesto all'utente **dopo** aver avviato l'abbinamento: lancialo in background, chiedi il codice e
-passalo al processo, oppure avvia `pair` quando l'utente ha gia' il codice davanti (il codice scade se si riavvia
-l'abbinamento).
+Ask the user for the code **after** starting the pairing: run it in the background, ask for the code and pass it to
+the process, or start `pair` when the user already has the code in front of them (the code expires if pairing
+restarts).
 
-## Quale protocollo
+## Which protocol
 
-- Box appena resettato / prima configurazione: il servizio telecomando puo' essere ancora quello **vecchio**
-  (mDNS `_androidtvremote._tcp`, codice di 4 caratteri) → usa `--v1` (solo `pair` e `key`).
-- Dopo il primo aggiornamento dal Play Store passa da solo al protocollo **attuale** (`_androidtvremote2._tcp`,
-  codice di 6 caratteri) → niente `--v1`.
-- Se compare `certificate unknown`, il box ha dimenticato l'abbinamento (succede quando la configurazione iniziale
-  riparte): rifai `pair`.
+- Freshly reset box / initial setup: the remote service may still be the **old** one (mDNS `_androidtvremote._tcp`,
+  4-character code) → use `--v1` (only `pair` and `key`).
+- After the first Play Store update it switches by itself to the **current** protocol (`_androidtvremote2._tcp`,
+  6-character code) → no `--v1`.
+- If `certificate unknown` appears, the box forgot the pairing (it happens when the initial setup restarts): run
+  `pair` again.
 
-## Limiti da sapere
+## Limits to know
 
-- **Non vede lo schermo.** Chiedi all'utente cosa compare, un passo alla volta, oppure attiva ADB e usa **tv-shell**.
-- Durante la configurazione iniziale il box **blocca** il telecomando di rete mentre cerca il telecomando Bluetooth;
-  il tasto BACK fa ripartire la configurazione e cancella l'abbinamento.
-- Il certificato e' in `~/.config/androidtv-remote/` (`ATV_CONFIG_DIR` per cambiarlo): **mai** copiarlo nella repo
-  o condividerlo, chi lo possiede comanda il TV.
+- **It can't see the screen.** Ask the user what is shown, one step at a time, or enable ADB and use **tv-shell**.
+- During the initial setup the box **blocks** the network remote while it looks for the Bluetooth remote;
+  the BACK key restarts the setup and wipes the pairing.
+- The certificate is in `~/.config/androidtv-remote/` (`ATV_CONFIG_DIR` to change it): **never** copy it into the
+  repo or share it, whoever has it controls the TV.
