@@ -1,0 +1,29 @@
+# Controlli automatici su ogni push e pull request (non serve nessun dispositivo).
+name: controlli
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sintassi degli script shell
+        run: bash -n bin/*.sh
+
+      - name: ShellCheck (errori)
+        run: shellcheck -x -S error bin/*.sh
+
+      - name: Profili (solo variabili previste, voci e livelli validi)
+        run: bin/debloat.sh --check
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Sintassi del telecomando di rete
+        run: uv run --no-project python -m py_compile remote/remote.py
