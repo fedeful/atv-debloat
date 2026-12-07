@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for the scripts (include with: . "$(dirname "$0")/_lib.sh")
 # Configuration: TV_IP variable, or a .tv.env file in the repo root (ignored by git), e.g.:
 #   TV_IP=192.168.1.50
